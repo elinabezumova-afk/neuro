@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Цветная таблица: числа по порядку</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#23262b; --muted:#7a7f87;
+    --accent:#3b6fd8; --ok:#2e9e5b; --err:#d84a3b; --line:#e4e0d8;
+    --c-red:#e03131; --c-blue:#1c6fd1; --c-green:#2b8a3e; --c-yellow:#e09b00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+  .wrap{width:100%;max-width:780px;padding:20px 14px 40px}
+  .card{max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+  h1{font-size:22px;margin:0 0 6px}
+  h2{font-size:18px;margin:0 0 12px}
+  p{line-height:1.5;margin:0 0 12px}
+  .muted{color:var(--muted);font-size:14px}
+  .hidden{display:none !important}
+  button{font:inherit;border:0;border-radius:12px;padding:14px 18px;font-size:17px;cursor:pointer;
+         background:var(--accent);color:#fff;width:100%}
+  button.secondary{background:#eceae4;color:var(--ink)}
+  .code-input{width:100%;padding:14px;font-size:18px;border:1px solid var(--line);border-radius:12px;
+              text-transform:uppercase;margin-bottom:12px;text-align:center;letter-spacing:2px;font-family:inherit}
+  .err-msg{color:var(--err);font-size:14px;min-height:20px;margin-bottom:8px}
+  ol{padding-left:20px;margin:0 0 14px} li{margin-bottom:6px;line-height:1.45}
+  .settings{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+  .settings summary{cursor:pointer;color:var(--muted);font-size:14px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:12px;font-size:15px}
+  .row select{padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-family:inherit;background:#fff}
+  .gap{height:12px}
+  .cname{font-weight:700}
+
+  /* task */
+  .topbar{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:15px;margin-bottom:8px}
+  .board{background:#fff;border-radius:14px;padding:6px;display:grid;
+         grid-template-columns:repeat(10,1fr);margin:0 auto;max-width:max(330px,calc((100vh - 250px) * 1.25));gap:4px;border:3px solid var(--line);
+         transition:border-color .15s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .board.flash-bad{border-color:var(--err)}
+  .cell{background:#fff;border:1px solid var(--line);border-radius:8px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+        font-weight:700;font-size:clamp(14px,3.8vw,28px);cursor:pointer;font-variant-numeric:tabular-nums;
+        -webkit-tap-highlight-color:transparent}
+  .cell.press{animation:press .35s ease-out}
+  @keyframes press{0%{box-shadow:0 0 0 2px #4a4f57}100%{box-shadow:0 0 0 2px rgba(74,79,87,0)}}
+  .stop{margin-top:14px}
+  .hint{min-height:24px;margin-top:10px;text-align:center;font-size:16px;color:var(--ink)}
+
+  table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 16px}
+  td{padding:8px 4px;border-bottom:1px solid var(--line)}
+  td:last-child{text-align:right;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. Код доступа -->
+  <div id="scr-code" class="card">
+    <h1>Вход</h1>
+    <p class="muted">Введи код доступа</p>
+    <input id="code" class="code-input" autocomplete="off" placeholder="КОД">
+    <div id="code-err" class="err-msg"></div>
+    <button id="btn-code">Войти</button>
+  </div>
+
+  <!-- 2. Инструкция -->
+  <div id="scr-intro" class="card hidden">
+    <h1>Цветная таблица: числа по порядку</h1>
+    <p class="muted">Тренировка внимания и переключения</p>
+    <ol>
+      <li>В таблице числа от 1 до 20. Каждое число встречается 4 раза: красным, синим, зелёным и жёлтым цветом.</li>
+      <li>Найди и нажми числа по порядку от 1 до 20, чередуя два цвета: <span id="instr-colors"></span>.</li>
+      <li>Когда ищешь число, сосредоточься только на нужном цвете — представь, что других цветов здесь нет.</li>
+      <li>Если рамка таблицы мигнула красным — это ошибка. Найди правильное число и продолжай. После двух ошибок подряд появится подсказка, какое число было последним правильным.</li>
+    </ol>
+    <button id="btn-start">Старт</button>
+
+  </div>
+
+  <!-- 3. Задание -->
+  <div id="scr-task" class="hidden">
+    <div class="topbar"><span id="timer">0:00</span></div>
+    <div id="board" class="board"></div>
+    <div id="hint" class="hint"></div>
+    <button id="btn-stop" class="secondary stop">Закончить досрочно</button>
+  </div>
+
+  <!-- 4. Результат -->
+  <div id="scr-result" class="card hidden">
+    <h2 id="res-title">Готово! 👏</h2>
+    <table id="res-table"></table>
+    <p class="muted">«Не тот цвет» — нужное число, но другого цвета (сбой чередования). «Не то число» — пропуск или ошибка в порядке.</p>
+    <button id="btn-again" class="secondary">Ещё раз (новая таблица)</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const CODES = ['DEMO'];
+  const N = 20;
+  const COLORS = ['red','blue','green','yellow'];
+  const NAME = {red:'красный', blue:'синий', green:'зелёный', yellow:'жёлтый'};
+  const NAME_F = {red:'красное', blue:'синее', green:'зелёное', yellow:'жёлтое'};
+  let PAIR = null; // random colour pair, chosen anew before each attempt
+  function pickPair(){ const s = COLORS.slice(); shuffle(s); PAIR = [s[0], s[1]]; }
+
+  const $ = id => document.getElementById(id);
+  const show = id => {
+    ['scr-code','scr-intro','scr-task','scr-result'].forEach(s => $(s).classList.add('hidden'));
+    $(id).classList.remove('hidden');
+  };
+
+  /* ---------- Access code ---------- */
+  function tryCode(){
+    const v = $('code').value.trim().toUpperCase();
+    if (CODES.includes(v)) { pickPair(); updateInstr(); show('scr-intro'); }
+    else { $('code-err').textContent = 'Неверный код'; }
+  }
+  $('btn-code').onclick = tryCode;
+  $('code').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
+
+  /* ---------- Instruction text follows settings ---------- */
+  const chip = c => '<span class="cname" style="color:var(--c-'+c+')">'+NAME[c]+'</span>';
+  function updateInstr(){
+    const [c1, c2] = PAIR;
+    $('instr-colors').innerHTML = chip(c1) + ' и ' + chip(c2) +
+      ' — 1 ' + NAME_F[c1] + ', 2 ' + NAME_F[c2] + ', 3 ' + NAME_F[c1] + ' и так далее';
+  }
+
+  /* ---------- Exercise ---------- */
+  let S = null;
+
+  function shuffle(a){
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  const ROWS = 8, COLS = 10;
+
+  /* Colour layout: no same colour side-by-side or one above the other,
+     every column has exactly 2 of each colour, every row 2–3 of each colour.
+     Same colour on a diagonal is avoided where possible. */
+  function colourLayout(){
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const g = [], colCnt = [], rowCnt = [];
+      for (let c = 0; c < COLS; c++) colCnt.push({red:0, blue:0, green:0, yellow:0});
+      for (let r = 0; r < ROWS; r++) { g.push(new Array(COLS)); rowCnt.push({red:0, blue:0, green:0, yellow:0}); }
+      let steps = 0, ok = true;
+      const fill = i => {
+        if (i === ROWS * COLS) return true;
+        if (++steps > 20000) { ok = false; return false; }
+        const r = Math.floor(i / COLS), c = i % COLS;
+        const diag = [];
+        if (r > 0 && c > 0) diag.push(g[r-1][c-1]);
+        if (r > 0 && c < COLS - 1) diag.push(g[r-1][c+1]);
+        const opts = shuffle(COLORS.slice()).sort((a, b) => diag.includes(a) - diag.includes(b));
+        for (const col of opts) {
+          if (c > 0 && g[r][c-1] === col) continue;
+          if (r > 0 && g[r-1][c] === col) continue;
+          if (colCnt[c][col] >= 2 || rowCnt[r][col] >= 3) continue;
+          g[r][c] = col; colCnt[c][col]++; rowCnt[r][col]++;
+          if (fill(i + 1)) return true;
+          if (!ok) return false;
+          colCnt[c][col]--; rowCnt[r][col]--; g[r][c] = undefined;
+        }
+        return false;
+      };
+      if (fill(0)) return g;
+    }
+    return null;
+  }
+
+  function buildBoard(){
+    const cells = [];
+    const g = colourLayout();
+    if (g) {
+      const nums = {};
+      COLORS.forEach(c => { nums[c] = shuffle(Array.from({length: N}, (_, k) => k + 1)); });
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ n: nums[g[r][c]].pop(), c: g[r][c] });
+    } else {
+      for (let n = 1; n <= N; n++) COLORS.forEach(c => cells.push({n, c}));
+      shuffle(cells);
+    }
+    const b = $('board');
+    b.innerHTML = '';
+    cells.forEach(cell => {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.textContent = cell.n;
+      d.style.color = 'var(--c-' + cell.c + ')';
+      d.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        d.classList.remove('press'); void d.offsetWidth; d.classList.add('press');
+        tap(cell);
+      });
+      d.addEventListener('animationend', () => d.classList.remove('press'));
+      b.appendChild(d);
+    });
+  }
+
+  const target = () => ({ n: S.next, c: S.next % 2 === 1 ? S.c1 : S.c2 });
+
+  let flashT = null;
+  function flash(cls){
+    const b = $('board');
+    b.classList.remove('flash-bad');
+    void b.offsetWidth;
+    b.classList.add(cls);
+    clearTimeout(flashT);
+    flashT = setTimeout(() => b.classList.remove(cls), 250);
+  }
+
+  function tap(cell){
+    if (!S || S.finished) return;
+    const t = target();
+    if (cell.n === t.n && cell.c === t.c) {
+      S.next++;
+      S.streak = 0;
+      $('hint').textContent = '';
+      if (S.next > N) finish(true);
+    } else {
+      S.errors++;
+      if (cell.n === t.n) S.colorErrors++; else S.numberErrors++;
+      S.streak++;
+      if (S.streak >= 2) {
+        $('hint').textContent = S.next === 1
+          ? 'Начни с числа 1, ' + NAME[S.c1] + ' цвет'
+          : 'Последним было число ' + (S.next - 1) + ', ' + NAME[(S.next - 1) % 2 === 1 ? S.c1 : S.c2] + ' цвет';
+      }
+      flash('flash-bad');
+      if (navigator.vibrate) navigator.vibrate(60);
+    }
+  }
+
+  function fmt(ms){ const s = Math.floor(ms / 1000); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+
+  function start(){
+    const [c1, c2] = PAIR;
+    S = { c1, c2, next: 1, errors: 0, colorErrors: 0, numberErrors: 0, streak: 0,
+          finished: false, t0: performance.now() };
+    $('hint').textContent = '';
+    clearTimeout(flashT); $('board').classList.remove('flash-bad');
+    buildBoard();
+    show('scr-task');
+    $('timer').textContent = '0:00';
+    S.clock = setInterval(() => {
+      const now = performance.now();
+      $('timer').textContent = fmt(now - S.t0);
+    }, 250);
+  }
+  $('btn-start').onclick = start;
+
+  function finish(complete){
+    if (S.finished) return;
+    S.finished = true;
+    clearInterval(S.clock);
+    const found = S.next - 1;
+    $('res-title').textContent = complete ? 'Готово! 👏' : 'Упражнение остановлено';
+    const rows = [
+      ['Время', fmt(performance.now() - S.t0)],
+      ['Найдено по порядку', found + ' из ' + N],
+      ['Всего ошибок', S.errors],
+      ['из них «не тот цвет»', S.colorErrors],
+      ['из них «не то число»', S.numberErrors]
+    ];
+    $('res-table').innerHTML = rows.map(r => '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+    show('scr-result');
+  }
+  $('btn-stop').onclick = () => finish(false);
+  $('btn-again').onclick = () => { pickPair(); updateInstr(); show('scr-intro'); };
+})();
+</script>
+</body>
+</html>

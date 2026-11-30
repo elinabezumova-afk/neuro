@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Переключение: сложение / умножение</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#23262b; --muted:#7a7f87;
+    --accent:#3b6fd8; --ok:#2e9e5b; --err:#d84a3b; --line:#e4e0d8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+  .wrap{width:100%;max-width:520px;padding:24px 18px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+  h1{font-size:22px;margin:0 0 6px}
+  h2{font-size:18px;margin:0 0 12px}
+  p{line-height:1.5;margin:0 0 12px}
+  .muted{color:var(--muted);font-size:14px}
+  .hidden{display:none !important}
+  button{font:inherit;border:0;border-radius:12px;padding:14px 18px;font-size:17px;cursor:pointer;
+         background:var(--accent);color:#fff;width:100%}
+  button.secondary{background:#eceae4;color:var(--ink)}
+  button:disabled{opacity:.5}
+  input{font:inherit}
+  .code-input{width:100%;padding:14px;font-size:18px;border:1px solid var(--line);border-radius:12px;
+              text-transform:uppercase;margin-bottom:12px;text-align:center;letter-spacing:2px}
+  .err-msg{color:var(--err);font-size:14px;min-height:20px;margin-bottom:8px}
+  ol{padding-left:20px;margin:0 0 14px} li{margin-bottom:6px;line-height:1.45}
+  .settings{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+  .settings summary{cursor:pointer;color:var(--muted);font-size:14px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:12px;font-size:15px}
+  .row input{width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:16px;text-align:center}
+  .gap{height:12px}
+
+  /* task screen */
+  .topbar{display:flex;justify-content:space-between;color:var(--muted);font-size:15px;margin-bottom:28px}
+  .task{display:flex;align-items:center;justify-content:center;gap:14px;font-size:44px;font-weight:600;
+        margin:30px 0 26px;font-variant-numeric:tabular-nums}
+  .dots{color:var(--muted);letter-spacing:2px}
+  .answer{width:110px;height:72px;font-size:40px;font-weight:600;text-align:center;border:2px solid var(--line);
+          border-radius:14px;outline:none;color:var(--ink);background:#fff}
+  .answer:focus{border-color:var(--accent)}
+  .answer.bad{border-color:var(--err);animation:shake .3s}
+  .answer.good{border-color:var(--ok)}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .solved{text-align:center;color:var(--muted);font-size:15px;margin-top:14px}
+
+  table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 16px}
+  td{padding:8px 4px;border-bottom:1px solid var(--line)}
+  td:last-child{text-align:right;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. Код доступа -->
+  <div id="scr-code" class="card">
+    <h1>Вход</h1>
+    <p class="muted">Введи код доступа</p>
+    <input id="code" class="code-input" autocomplete="off" placeholder="КОД">
+    <div id="code-err" class="err-msg"></div>
+    <button id="btn-code">Войти</button>
+  </div>
+
+  <!-- 2. Инструкция -->
+  <div id="scr-intro" class="card hidden">
+    <h1>Переключение: сложение / умножение</h1>
+    <p class="muted">Тренировка когнитивной гибкости, 2 минуты</p>
+    <ol>
+      <li>На экране два числа, которые нужно сложить или умножить и написать результат. Для перехода к следующему примеру нужно нажать Enter или кнопку «Ввод».</li>
+      <li>Начинай решать примеры со <b>сложения</b>. Как только услышишь звуковой <b>сигнал</b> — переключайся на <b>умножение</b>. Сигнал будет звучать каждые 15 секунд — каждый раз ты переключаешься между действиями.</li>
+      <li>Если сигнал прозвучал до нажатия кнопки Enter, переключайся на другое действие со следующего примера. Какое действие сейчас нужно, нигде не подсказывается: держи его в голове сам(а).</li>
+      <li>Если ответ неверный, окошко покраснеет. Исправь ответ, тогда появится следующий пример.</li>
+    </ol>
+    <p class="muted">Включи звук на телефоне (на iPhone выключи беззвучный режим переключателем сбоку) или надень наушники.</p>
+    <button id="btn-test" class="secondary">🔊 Проверить звук сигнала</button>
+    <div class="gap"></div>
+    <button id="btn-start">Старт</button>
+
+    <details class="settings">
+      <summary>Настройки (для взрослого)</summary>
+      <div class="row"><span>Интервал между сигналами, сек</span><input id="set-interval" type="number" min="5" max="120" value="15"></div>
+      <div class="row"><span>Длительность упражнения, мин</span><input id="set-duration" type="number" min="1" max="15" value="2"></div>
+      <div class="row"><span>Числа от</span><input id="set-min" type="number" min="1" max="20" value="2"></div>
+      <div class="row"><span>Числа до</span><input id="set-max" type="number" min="2" max="20" value="9"></div>
+    </details>
+  </div>
+
+  <!-- 3. Задание -->
+  <div id="scr-task" class="card hidden">
+    <div class="topbar"><span id="timer">2:00</span><span id="counter">Решено: 0</span></div>
+    <div class="task">
+      <span id="num-a">0</span><span class="dots">…</span><span id="num-b">0</span><span>=</span>
+      <input id="answer" class="answer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+    </div>
+    <button id="btn-check">Ввод</button>
+    <div class="solved muted" id="hint-line">Ответ можно отправить кнопкой или клавишей Enter</div>
+  </div>
+
+  <!-- 4. Результат -->
+  <div id="scr-result" class="card hidden">
+    <h2>Готово! 👏</h2>
+    <table id="res-table"></table>
+    <p class="muted" id="res-note"></p>
+    <button id="btn-again" class="secondary">Ещё раз</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const CODES = ['DEMO'];
+
+  const $ = id => document.getElementById(id);
+  const show = id => {
+    ['scr-code','scr-intro','scr-task','scr-result'].forEach(s => $(s).classList.add('hidden'));
+    $(id).classList.remove('hidden');
+  };
+
+  /* ---------- Access code ---------- */
+  function tryCode(){
+    const v = $('code').value.trim().toUpperCase();
+    if (CODES.includes(v)) { show('scr-intro'); }
+    else { $('code-err').textContent = 'Неверный код'; }
+  }
+  $('btn-code').onclick = tryCode;
+  $('code').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
+
+  /* ---------- Sound (Web Audio, no files) ---------- */
+  let actx = null;
+  function audio(){
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function beep(){
+    const ctx = audio();
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.6, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + 0.4);
+  }
+  $('btn-test').onclick = beep;
+
+  /* ---------- Exercise state ---------- */
+  let S = null;
+  const calc = (op, a, b) => op === '+' ? a + b : a * b;
+
+  function newPair(){
+    let a, b, guard = 0;
+    do {
+      a = S.min + Math.floor(Math.random() * (S.max - S.min + 1));
+      b = S.min + Math.floor(Math.random() * (S.max - S.min + 1));
+      guard++;
+      // exclude pairs where sum == product (2…2) and repeats of the previous pair
+    } while (guard < 100 && ((a + b === a * b) || (S.last && S.last[0] === a && S.last[1] === b)));
+    S.last = [a, b];
+    return [a, b];
+  }
+
+  function nextItem(){
+    const [a, b] = newPair();
+    S.cur = {
+      a, b,
+      op: S.op,                       // operation in force when the example appears
+      afterSwitch: S.pendingSwitch,   // first example after a signal
+      shown: performance.now(),
+      errors: 0, switchErrors: 0
+    };
+    S.pendingSwitch = false;
+    $('num-a').textContent = a;
+    $('num-b').textContent = b;
+    const inp = $('answer');
+    inp.value = ''; inp.classList.remove('bad','good');
+    inp.focus();
+  }
+
+  function onSignal(){
+    beep();
+    S.op = S.op === '+' ? '×' : '+';
+    S.pendingSwitch = true;
+    S.signals++;
+  }
+
+  function check(){
+    if (!S || S.finished) return;
+    const inp = $('answer');
+    const raw = inp.value.trim();
+    if (raw === '') return;
+    const val = parseInt(raw, 10);
+    const c = S.cur;
+    const right = calc(c.op, c.a, c.b);
+    if (val === right) {
+      c.rt = performance.now() - c.shown;
+      S.items.push(c);
+      $('counter').textContent = 'Решено: ' + S.items.length;
+      inp.classList.remove('bad'); inp.classList.add('good');
+      setTimeout(nextItem, 150);
+    } else {
+      c.errors++;
+      const other = calc(c.op === '+' ? '×' : '+', c.a, c.b);
+      if (val === other) c.switchErrors++;
+      inp.classList.remove('bad'); void inp.offsetWidth; inp.classList.add('bad');
+      inp.select();
+    }
+  }
+  $('btn-check').onclick = check;
+  $('answer').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+
+  function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
+
+  function start(){
+    audio(); // unlock audio on the user's tap
+    const num = (id, d) => { const v = parseInt($(id).value, 10); return isNaN(v) ? d : v; };
+    let min = num('set-min', 2), max = num('set-max', 9);
+    if (max < min) [min, max] = [max, min];
+    if (max === min) max = min + 1;
+    S = {
+      interval: Math.max(5, num('set-interval', 15)),
+      duration: Math.max(1, num('set-duration', 2)) * 60,
+      min, max,
+      op: '+', pendingSwitch: false, signals: 0,
+      items: [], last: null, finished: false,
+      t0: performance.now()
+    };
+    show('scr-task');
+    $('counter').textContent = 'Решено: 0';
+    $('timer').textContent = fmt(S.duration);
+    nextItem();
+    S.sigTimer = setInterval(onSignal, S.interval * 1000);
+    S.clock = setInterval(() => {
+      const left = S.duration - (performance.now() - S.t0) / 1000;
+      $('timer').textContent = fmt(left);
+      if (left <= 0) finish();
+    }, 250);
+  }
+  $('btn-start').onclick = start;
+
+  function avg(arr){ return arr.length ? arr.reduce((s,x)=>s+x,0)/arr.length : null; }
+  const sec = ms => ms == null ? '—' : (ms/1000).toFixed(1).replace('.', ',') + ' с';
+
+  function finish(){
+    if (S.finished) return;
+    S.finished = true;
+    clearInterval(S.sigTimer); clearInterval(S.clock);
+    const it = S.items;
+    // the unfinished current example also counts toward errors
+    const all = S.cur && S.cur.rt == null ? it.concat([S.cur]) : it;
+    const errors = all.reduce((s,x)=>s+x.errors,0);
+    const swErr = all.reduce((s,x)=>s+x.switchErrors,0);
+    const afterSw = it.filter(x=>x.afterSwitch), usual = it.filter(x=>!x.afterSwitch);
+    const cleanAfter = afterSw.filter(x=>x.errors===0).length;
+    const rows = [
+      ['Решено примеров', it.length],
+      ['Сигналов', S.signals],
+      ['Всего ошибок', errors],
+      ['из них «не переключился(лась)»', swErr],
+      ['Переключений без ошибки', afterSw.length ? cleanAfter + ' из ' + afterSw.length : '—'],
+      ['Среднее время на пример', sec(avg(usual.map(x=>x.rt)))],
+      ['Среднее время сразу после сигнала', sec(avg(afterSw.map(x=>x.rt)))]
+    ];
+    $('res-table').innerHTML = rows.map(r => '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+    $('res-note').textContent = 'Ошибка «не переключился(лась)» — ответ, который был бы верным для другого действия (например, сложил(а), когда нужно было умножать).';
+    show('scr-result');
+  }
+
+  $('btn-again').onclick = () => show('scr-intro');
+})();
+</script>
+</body>
+</html>
