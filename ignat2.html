@@ -238,7 +238,7 @@ function renderSessions() {
   list.innerHTML = '';
   SESSIONS.forEach((s, i) => {
     const isDone = progress.completed.includes(i);
-    const isOpen = i === 0 || progress.completed.includes(i - 1);
+    const isOpen = currentUser === 'DEMO' || i === 0 || progress.completed.includes(i - 1);
     const badge = isDone ? '<span class="session-badge badge-done">Выполнено</span>'
       : isOpen ? '<span class="session-badge badge-open">Доступно</span>'
       : '<span class="session-badge badge-locked">Заблокировано</span>';
@@ -498,7 +498,7 @@ async function submitSession(idx) {
 function updateDots() {
   SESSIONS.forEach((_, i) => {
     const dot = document.getElementById('dot-' + i);
-    dot.className = 'day-dot' + (progress.completed.includes(i) ? ' done' : (i===0||progress.completed.includes(i-1)) ? ' current' : '');
+    dot.className = 'day-dot' + (progress.completed.includes(i) ? ' done' : (currentUser === 'DEMO' || i===0 || progress.completed.includes(i-1)) ? ' current' : '');
   });
 }
 </script>
